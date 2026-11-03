@@ -38,7 +38,7 @@
 			</div>
 			<div class="about-identity-media">
 				<div class="about-identity-img-wrapper">
-					<img src="{{ 'images/about-us-we.webp' | static_url }}" alt="{{ 'Equipo y Taller HMC HUB' | translate }}" class="about-identity-img" loading="lazy">
+					<img src="{{ 'images/about-us-we.webp' | static_url }}?v=20261103" alt="{{ 'Equipo y Taller HMC HUB' | translate }}" class="about-identity-img" loading="lazy">
 				</div>
 			</div>
 		</div>
