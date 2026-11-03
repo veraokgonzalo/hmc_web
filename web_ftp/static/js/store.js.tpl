@@ -1905,145 +1905,257 @@ DOMContentLoaded.addEventOrExecute(() => {
         {# /* // Filters */ #}
 
         {% if has_applied_filters %}
-            jQueryNuvem('.js-filter-container').each(function(el) {
-                const filterActive = jQueryNuvem(el).find(".js-filter-checkbox [type=checkbox]:checked");
-                filterActive.closest(".js-filter-container").find(".js-filters-badge").text(filterActive.length).show();
+            document.querySelectorAll('.js-filter-container').forEach(function(el) {
+                var filterActive = el.querySelectorAll(".js-filter-checkbox input[type='checkbox']:checked");
+                if (filterActive.length > 0) {
+                    var badge = el.querySelector(".js-filters-badge");
+                    if (badge) {
+                        badge.textContent = filterActive.length;
+                        badge.style.display = "";
+                    }
+                }
             });
         {% endif %}
 
         function updateModalFilterCount() {
-            var $modal = jQueryNuvem("#nav-filters");
-            if (!$modal.length) return;
-            var totalChecked = $modal.find(".js-filter-checkbox [type=checkbox]:checked").length;
-            var $count = $modal.find(".js-modal-filter-count");
-            var $text = $modal.find(".js-apply-filters-text");
-            if (totalChecked > 0) {
-                $count.text(totalChecked).show();
-                $text.text("{{ 'Aplicar filtros' | translate }} (" + totalChecked + ")");
-            } else {
-                $count.hide();
-                $text.text("{{ 'Aplicar filtros' | translate }}");
+            var modal = document.getElementById("nav-filters");
+            if (!modal) return;
+            var totalChecked = modal.querySelectorAll(".js-filter-checkbox input[type='checkbox']:checked").length;
+            var countBadge = modal.querySelector(".js-modal-filter-count");
+            var textSpan = modal.querySelector(".js-apply-filters-text");
+            if (countBadge) {
+                if (totalChecked > 0) {
+                    countBadge.textContent = totalChecked;
+                    countBadge.style.display = "inline-block";
+                } else {
+                    countBadge.textContent = "0";
+                    countBadge.style.display = "none";
+                }
+            }
+            if (textSpan) {
+                textSpan.textContent = "{{ 'Aplicar filtros' | translate }}";
             }
         }
 
-        jQueryNuvem(document).on("click", ".js-apply-filter, .js-remove-filter", function(e) {
-            e.preventDefault();
-            var $this = jQueryNuvem(this);
-            var isModal = $this.closest("#nav-filters").length > 0;
-            var filter_name = $this.attr('data-filter-name');
-            var filter_value = $this.attr('data-filter-value');
+        window.hmcUpdateModalFilterCount = updateModalFilterCount;
+        updateModalFilterCount();
 
-            // If inside mobile filter modal, allow multi-selection without reloading or blocking overlay
-            if (isModal && $this.hasClass("js-filter-checkbox")) {
-                var $cb = $this.find("[type=checkbox]");
-                var willBeChecked = !$cb.prop("checked");
-                $cb.prop("checked", willBeChecked);
-                $this.toggleClass("active font-weight-bold", willBeChecked);
-                $this.toggleClass("js-apply-filter js-remove-filter");
+        // Use capture phase (true) so Tiendanube's linkedstore-v2 bubble listener never disables checkboxes inside #nav-filters
+        document.addEventListener("click", function(e) {
+            var openModalBtn = e.target.closest("[data-toggle='#nav-filters'], .js-modal-open[data-toggle='#nav-filters']");
+            if (openModalBtn) {
+                var modalEl = document.getElementById("nav-filters");
+                if (modalEl) {
+                    delete modalEl.dataset.clearedCategory;
+                    modalEl.querySelectorAll(".js-filter-checkbox").forEach(function(lbl) {
+                        lbl.style.opacity = "";
+                        lbl.style.pointerEvents = "";
+                    });
+                }
+                setTimeout(updateModalFilterCount, 50);
+                return;
+            }
+
+            var clearModalBtn = e.target.closest(".js-modal-clear-filters");
+            if (clearModalBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                var modal = document.getElementById("nav-filters");
+                if (modal) {
+                    modal.dataset.clearedCategory = "true";
+                    modal.querySelectorAll(".js-filter-checkbox").forEach(function(label) {
+                        var cb = label.querySelector("input[type='checkbox']");
+                        if (cb) cb.checked = false;
+                        label.style.opacity = "";
+                        label.style.pointerEvents = "";
+                        label.classList.remove("active", "font-weight-bold", "js-remove-filter");
+                        if (!label.classList.contains("js-category-filter-checkbox")) {
+                            label.classList.add("js-apply-filter");
+                        }
+                    });
+                    modal.querySelectorAll(".js-price-filter-input").forEach(function(inp) {
+                        inp.value = "";
+                    });
+                    modal.querySelectorAll(".filter-modal-categories .filter-item.active").forEach(function(item) {
+                        item.classList.remove("active", "font-weight-bold");
+                        var link = item.querySelector("a");
+                        if (link) {
+                            link.classList.remove("text-primary", "font-weight-bold");
+                            link.classList.add("btn-link");
+                        }
+                        var checkIcon = item.querySelector(".fa-check");
+                        if (checkIcon) {
+                            checkIcon.className = "fa-regular fa-circle text-muted mr-2";
+                            checkIcon.style.fontSize = "0.65rem";
+                            checkIcon.style.opacity = "0.4";
+                        }
+                    });
+                    var activeChipsContainer = modal.querySelector(".js-active-filters-modal-container");
+                    if (activeChipsContainer) {
+                        activeChipsContainer.classList.add("d-none");
+                    }
+                    if (typeof window.hmcClearSearchCategories === "function") {
+                        window.hmcClearSearchCategories(false);
+                    }
+                }
                 updateModalFilterCount();
                 return;
             }
 
-            // Desktop sidebar or filter chips behavior
-            if($this.hasClass("js-apply-filter")){
-                $this.find("[type=checkbox]").prop("checked", true);
-                LS.urlAddParam(
-                    filter_name,
-                    filter_value,
-                    true
-                );
-            }else{
-                $this.find("[type=checkbox]").prop("checked", false);
-                LS.urlRemoveParam(
-                    filter_name,
-                    filter_value
-                );
-            }
+            var applyModalBtn = e.target.closest(".js-modal-apply-filters");
+            if (applyModalBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                var modal = document.getElementById("nav-filters");
+                if (!modal) return;
 
-            {# Toggle class to avoid adding double parameters in case of double click and show applying changes feedback #}
+                var selectedByFilterName = {};
+                modal.querySelectorAll(".js-filter-checkbox").forEach(function(label) {
+                    var filterName = label.getAttribute("data-filter-name");
+                    var filterValue = label.getAttribute("data-filter-value");
+                    var cb = label.querySelector("input[type='checkbox']");
+                    var isChecked = cb ? cb.checked : label.classList.contains("active");
 
-            if ($this.hasClass("js-filter-checkbox")){
-                if (window.innerWidth < 768) {
-                    jQueryNuvem(".js-filters-overlay").show();
-                    if($this.hasClass("js-apply-filter")){
-                        jQueryNuvem(".js-applying-filter").show();
-                    }else{
-                        jQueryNuvem(".js-removing-filter").show();
+                    if (filterName) {
+                        if (!selectedByFilterName[filterName]) {
+                            selectedByFilterName[filterName] = [];
+                        }
+                        if (isChecked && filterValue) {
+                            selectedByFilterName[filterName].push(filterValue);
+                        }
+                    }
+                });
+
+                var currentUrl = new URL(window.location.href);
+                var oldSearchStr = currentUrl.searchParams.toString().replace(/%7C/gi, "|");
+                var params = new URLSearchParams(currentUrl.search);
+
+                var hasServerFilterChange = false;
+                Object.keys(selectedByFilterName).forEach(function(filterName) {
+                    var values = selectedByFilterName[filterName];
+                    var prevVal = params.get(filterName) || "";
+                    var nextVal = values.join("|");
+                    if (prevVal !== nextVal) {
+                        hasServerFilterChange = true;
+                    }
+                    if (values.length > 0) {
+                        params.set(filterName, nextVal);
+                    } else {
+                        params.delete(filterName);
+                    }
+                });
+
+                // Apply client-side search category filters if on search page
+                if (typeof window.hmcApplySearchCategories === "function") {
+                    window.hmcApplySearchCategories();
+                    // Sync updated categoria param from window.location after hmcApplySearchCategories
+                    var updatedUrl = new URL(window.location.href);
+                    var updatedCat = updatedUrl.searchParams.get("categoria");
+                    if (updatedCat) {
+                        params.set("categoria", updatedCat);
+                    } else {
+                        params.delete("categoria");
+                        params.delete("cat");
                     }
                 }
-                $this.toggleClass("js-apply-filter js-remove-filter");
-            }
-        });
 
-        // Initialize counter when opening filters modal
-        jQueryNuvem(document).on("click", "[data-toggle='#nav-filters'], .js-modal-open[data-toggle='#nav-filters']", function() {
-            setTimeout(updateModalFilterCount, 50);
-        });
+                params.delete("page");
 
-        // Clear all filters inside modal
-        jQueryNuvem(document).on("click", ".js-modal-clear-filters", function(e) {
-            e.preventDefault();
-            var $modal = jQueryNuvem("#nav-filters");
-            $modal.find(".js-filter-checkbox").each(function() {
-                var $el = jQueryNuvem(this);
-                $el.find("[type=checkbox]").prop("checked", false);
-                $el.removeClass("active font-weight-bold js-remove-filter").addClass("js-apply-filter");
-            });
-            updateModalFilterCount();
-        });
-
-        // Apply all filters inside modal
-        jQueryNuvem(document).on("click", ".js-modal-apply-filters", function(e) {
-            e.preventDefault();
-            var $modal = jQueryNuvem("#nav-filters");
-            var selectedByFilterName = {};
-
-            $modal.find(".js-filter-checkbox").each(function() {
-                var $label = jQueryNuvem(this);
-                var filterName = $label.attr("data-filter-name");
-                var filterValue = $label.attr("data-filter-value");
-                var isChecked = $label.find("[type=checkbox]").is(":checked");
-
-                if (filterName) {
-                    if (!selectedByFilterName[filterName]) {
-                        selectedByFilterName[filterName] = [];
-                    }
-                    if (isChecked && filterValue) {
-                        selectedByFilterName[filterName].push(filterValue);
+                var targetPathname = currentUrl.pathname;
+                var isSearchPage = targetPathname.indexOf("/search") === 0;
+                if (!isSearchPage && modal.dataset.clearedCategory === "true") {
+                    if (targetPathname !== "/productos" && targetPathname !== "/productos/") {
+                        targetPathname = "/productos";
+                        hasServerFilterChange = true;
                     }
                 }
-            });
 
-            // Show loading feedback
-            jQueryNuvem(".js-filters-overlay").show();
-            jQueryNuvem(".js-applying-filter").show();
-            jQueryNuvem(".js-filtering-spinner").show();
+                // If on search page and only client-side categories changed, close modal without slow reload
+                if (isSearchPage && !hasServerFilterChange) {
+                    document.body.classList.remove("overflow-none", "move-right");
+                    modal.classList.remove("modal-show");
+                    setTimeout(function() { modal.style.display = "none"; }, 300);
+                    document.querySelectorAll('.js-modal-overlay[data-modal-id="#nav-filters"]').forEach(function(ov) {
+                        ov.style.display = "none";
+                    });
+                    return;
+                }
 
-            var currentUrl = new URL(window.location.href);
-            var params = currentUrl.searchParams;
+                var overlay = modal.querySelector(".js-filters-overlay");
+                var applyingMsg = modal.querySelector(".js-applying-filter");
+                var spinner = modal.querySelector(".js-filtering-spinner");
+                if (overlay) overlay.style.display = "flex";
+                if (applyingMsg) applyingMsg.style.display = "inline-block";
+                if (spinner) spinner.style.display = "inline-block";
 
-            // Apply selected filter values combined with pipe |
-            Object.keys(selectedByFilterName).forEach(function(filterName) {
-                var values = selectedByFilterName[filterName];
-                if (values.length > 0) {
-                    params.set(filterName, values.join("|"));
+                var queryStr = params.toString().replace(/%7C/gi, "|");
+                window.location.href = targetPathname + (queryStr ? "?" + queryStr : "");
+                return;
+            }
+
+            var removeAllBtn = e.target.closest(".js-remove-all-filters");
+            if (removeAllBtn) {
+                e.preventDefault();
+                if (typeof window.hmcClearSearchCategories === "function") {
+                    window.hmcClearSearchCategories(true);
+                }
+                LS.urlRemoveAllParamsExceptQuerySort();
+                return;
+            }
+
+            var filterEl = e.target.closest(".js-apply-filter, .js-remove-filter");
+            if (filterEl) {
+                var isModal = !!filterEl.closest("#nav-filters");
+                var filter_name = filterEl.getAttribute("data-filter-name");
+                var filter_value = filterEl.getAttribute("data-filter-value");
+
+                // Inside mobile filter modal: allow multi-selection without reloading or blocking overlay
+                if (isModal && filterEl.classList.contains("js-filter-checkbox")) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                    var cb = filterEl.querySelector("input[type='checkbox']");
+                    var willBeChecked = cb ? !cb.checked : !filterEl.classList.contains("active");
+                    if (cb) {
+                        cb.checked = willBeChecked;
+                    }
+                    filterEl.style.opacity = "";
+                    filterEl.style.pointerEvents = "";
+                    filterEl.classList.toggle("active", willBeChecked);
+                    filterEl.classList.toggle("font-weight-bold", willBeChecked);
+                    filterEl.classList.toggle("js-remove-filter", willBeChecked);
+                    filterEl.classList.toggle("js-apply-filter", !willBeChecked);
+                    updateModalFilterCount();
+                    return;
+                }
+
+                e.preventDefault();
+                // Desktop sidebar or filter chips behavior
+                var desktopCb = filterEl.querySelector("input[type='checkbox']");
+                if (filterEl.classList.contains("js-apply-filter")) {
+                    if (desktopCb) desktopCb.checked = true;
+                    LS.urlAddParam(filter_name, filter_value, true);
                 } else {
-                    params.delete(filterName);
+                    if (desktopCb) desktopCb.checked = false;
+                    LS.urlRemoveParam(filter_name, filter_value);
                 }
-            });
 
-            // Reset pagination to first page
-            params.delete("page");
-
-            // Format URL with literal | delimiter expected by Tiendanube
-            var queryStr = params.toString().replace(/%7C/g, "|");
-            window.location.href = currentUrl.pathname + (queryStr ? "?" + queryStr : "");
-        });
-
-        jQueryNuvem(document).on("click", ".js-remove-all-filters", function(e) {
-            e.preventDefault();
-            LS.urlRemoveAllParamsExceptQuerySort();
-        });
+                if (filterEl.classList.contains("js-filter-checkbox")) {
+                    if (window.innerWidth < 768) {
+                        jQueryNuvem(".js-filters-overlay").show();
+                        if (filterEl.classList.contains("js-apply-filter")) {
+                            jQueryNuvem(".js-applying-filter").show();
+                        } else {
+                            jQueryNuvem(".js-removing-filter").show();
+                        }
+                    }
+                    filterEl.classList.toggle("js-apply-filter");
+                    filterEl.classList.toggle("js-remove-filter");
+                }
+            }
+        }, true);
 
 	{% endif %}
 

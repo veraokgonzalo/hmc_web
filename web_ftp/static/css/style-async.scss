@@ -1662,6 +1662,10 @@ footer {
   .filters-modal-content-wrapper {
     padding-bottom: 24px;
   }
+  .js-filter-checkbox {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
 }
 
 .filters-overlay {
