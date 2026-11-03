@@ -40,7 +40,7 @@ Option	Description
 Push
 Upload local theme files to the FTP server:
 
-tiendanube theme ftp push
+tiendanube theme ftp push -y
 
 Incremental push (smart push)
 Before uploading, the CLI compares each local file against its version on the FTP server and only uploads the ones that changed. Unchanged files are skipped — this speeds up pushes on large themes, especially over slow connections.
@@ -49,7 +49,7 @@ The CLI also syncs deletions: files that exist on the server but not in your loc
 
 To force every file to be uploaded without remote comparison, use --force:
 
-tiendanube theme ftp push --force
+tiendanube theme ftp push -y --force
 
 Options
 Option	Description

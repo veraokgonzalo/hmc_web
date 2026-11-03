@@ -26,7 +26,7 @@ cd web_ftp
 tiendanube theme ftp setup --ftp-server FTP_HOST --ftp-username FTP_USER --ftp-password FTP_PASSWORD --store-url https://yourstore.mitiendanube.com
                                        # one-time: saves FTP credentials to .nuvem (get them from the store admin's theme settings, "Open FTP")
 tiendanube theme ftp pull             # download the current remote theme state into this folder
-tiendanube theme ftp push             # upload local changes (incremental: only changed files; also syncs deletions)
+tiendanube theme ftp push -y          # upload local changes (incremental: only changed files; also syncs deletions — ALWAYS pass -y to avoid interactive prompt)
 tiendanube theme ftp push --force     # upload every file, skipping the remote-comparison/incremental check
 tiendanube theme ftp watch            # watch local files and auto-push on save; reloads a browser tab on the storefront after each sync
 ```
