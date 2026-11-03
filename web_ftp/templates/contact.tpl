@@ -3,7 +3,10 @@
 ==============================================================================*/ #}
 
 {% set has_contact_info = store.whatsapp or store.phone or store.email or store.address or store.blog or store.contact_intro %}
-{% set is_order_cancellation_without_id = params.order_cancellation_without_id == 'true' %}
+{% set is_order_cancellation_without_id = params.order_cancellation_without_id == 'true' or params.arrepentimiento == 'true' or params.regret == 'true' %}
+{% if is_order_cancellation or is_order_cancellation_without_id %}
+	{% include 'templates/page.regret.tpl' %}
+{% else %}
 
 <!-- Breadcrumbs Navigation -->
 <div class="breadcrumbs-section">
@@ -239,3 +242,4 @@ document.addEventListener('DOMContentLoaded', function() {
 	});
 });
 </script>
+{% endif %}

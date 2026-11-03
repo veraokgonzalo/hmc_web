@@ -4,6 +4,8 @@
 	{% include 'templates/page.brands.tpl' %}
 {% elseif page.handle in ['categorias', 'categorias-1', 'categories', 'rubros', 'directorio-categorias', 'directorio-de-categorias'] or page.name | lower in ['categorias', 'categorías', 'directorio de categorias', 'directorio de categorías', 'rubros'] or template == 'page.categories' %}
 	{% include 'templates/page.categories.tpl' %}
+{% elseif page.handle in ['arrepentimiento', 'derecho-de-arrepentimiento', 'boton-de-arrepentimiento', 'devoluciones'] or page.name | lower in ['arrepentimiento', 'derecho de arrepentimiento', 'botón de arrepentimiento', 'boton de arrepentimiento'] or template == 'page.regret' %}
+	{% include 'templates/page.regret.tpl' %}
 {% else %}
 	{% embed "snipplets/page-header.tpl" %}
 		{% block page_header_text %}{{ page.name }}{% endblock page_header_text %}
