@@ -73,15 +73,18 @@
                         container_classes: "mt-1 mb-2 font-small opacity-60",
                     })
                 }}
-                <div class="js-product-transfer-discount product-transfer-discount-box" {% if not product.display_price %}style="display:none;"{% endif %}>
+                {% set payment_discount_value = product.maxPaymentDiscount.value %}
+                {% if payment_discount_value > 0 %}
+                <div class="js-product-transfer-discount product-transfer-discount-box" data-discount-percentage="{{ payment_discount_value }}" {% if not (product.display_price and product.showMaxPaymentDiscount) %}style="display:none;"{% endif %}>
                     <span class="badge-transfer">
-                        <i class="fa-solid fa-percent mr-1"></i>5% OFF
+                        <i class="fa-solid fa-percent mr-1"></i>{{ payment_discount_value }}% OFF
                     </span>
                     <span class="transfer-text">
-                        {{ "pagando con" | translate }} <strong>{{ "Transferencia Bancaria" | translate }}</strong>:
-                        <span class="js-transfer-discount-price" data-product-price="{{ product.price }}">{{ (product.price * 0.95) | money }}</span>
+                        {{ "pagando con" | translate }} <strong>{{ product.maxPaymentDiscount.paymentProviderName }}</strong>:
+                        <span class="js-transfer-discount-price" data-product-price="{{ product.price }}">{{ (product.price * (100 - payment_discount_value) / 100) | money }}</span>
                     </span>
                 </div>
+                {% endif %}
                 {{ component('payment-discount-price', {
                         visibility_condition: settings.payment_discount_price,
                         location: 'product',

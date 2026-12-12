@@ -2558,8 +2558,10 @@ DOMContentLoaded.addEventOrExecute(() => {
             parent.find('.js-price-without-taxes').text(variant.price_without_taxes);
             parent.find('.js-price-without-taxes-container').show();
 
-            if (variant.price_number && typeof LS !== "undefined" && LS.currency) {
-                var transferPrice = variant.price_number * 0.95;
+            var $transferBox = parent.find('.js-product-transfer-discount');
+            var transferPercentage = parseFloat($transferBox.data('discountPercentage')) || 0;
+            if (transferPercentage > 0 && variant.price_number && typeof LS !== "undefined" && LS.currency) {
+                var transferPrice = variant.price_number * (100 - transferPercentage) / 100;
                 parent.find('.js-transfer-discount-price').text(LS.currency.display_short + transferPrice.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
                 parent.find('.js-product-transfer-discount').css('display', 'flex').show();
             }
