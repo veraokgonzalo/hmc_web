@@ -122,19 +122,6 @@
             {% if show_payments_info %}
                 {{ component('installments', {'short_wording' : true, 'location' : 'product_detail', container_classes: { installment: "mb-2"}}) }}
             {% endif %}
-
-            {% set hideDiscountContainer = not (hasDiscount and product.showMaxPaymentDiscount) %}
-            {% set hideDiscountDisclaimer = not product.showMaxPaymentDiscountNotCombinableDisclaimer %}
-
-            <div class="js-product-discount-container mb-2" {% if hideDiscountContainer %}style="display: none;"{% endif %}>
-                <span class="text-accent">{{ product.maxPaymentDiscount.value }}% {{'de descuento' | translate }}</span> {{'pagando con' | translate }} {{ product.maxPaymentDiscount.paymentProviderName }}
-                <div class="js-product-discount-disclaimer font-small opacity-80 mt-1" {% if hideDiscountDisclaimer %}style="display: none;"{% endif %}>
-                    {{ (product.showMaxPaymentDiscountCombinesWithSomeDiscounts
-                        ? "No acumulable con algunas promociones"
-                        : "No acumulable con otras promociones")
-                    | translate }}
-                </div>
-            </div>
         {% if not home_main_product and (show_payments_info or hasDiscount) %}
                 <a id="btn-installments" class="btn-link font-small" {% if not (product.get_max_installments and product.get_max_installments(false)) %}style="display: none;"{% endif %}>
                   {% if not hasDiscount and not settings.product_detail_installments %}
