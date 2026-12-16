@@ -1,0 +1,352 @@
+<title>Sincronización Finnegans – HMC HUB</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: informe de una columna (max 960px), ficha técnica industrial; tablas de detalle con filtro al final */
+:root{
+  --bg:#ffffff; --surface:#f3f6f3; --line:#dde3dd; --fg:#111511; --muted:#5a605a;
+  --accent:#2f8f37; --accent-strong:#3FAA47; --accent-soft:#e6f4e7;
+  --ok:#2f8f37; --ok-bg:#e6f4e7; --warn:#9a5b00; --warn-bg:#fff2dc; --crit:#b42318; --crit-bg:#fde8e6; --info:#2d5b8c; --info-bg:#e5eef8;
+  --font-display:"Plus Jakarta Sans",system-ui,sans-serif; --font-body:"Plus Jakarta Sans",system-ui,sans-serif; --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1210; --surface:#171c18; --line:#2a312b; --fg:#e8ece8; --muted:#9aa39b;
+  --accent:#5cc463; --accent-strong:#3FAA47; --accent-soft:#18301a;
+  --ok:#6fd075; --ok-bg:#163019; --warn:#f0b357; --warn-bg:#352611; --crit:#ff8a7d; --crit-bg:#3a1714; --info:#8ab8ea; --info-bg:#15263a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1210; --surface:#171c18; --line:#2a312b; --fg:#e8ece8; --muted:#9aa39b;
+  --accent:#5cc463; --accent-strong:#3FAA47; --accent-soft:#18301a;
+  --ok:#6fd075; --ok-bg:#163019; --warn:#f0b357; --warn-bg:#352611; --crit:#ff8a7d; --crit-bg:#3a1714; --info:#8ab8ea; --info-bg:#15263a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:56px}
+header{display:flex;flex-direction:column;gap:14px;border-bottom:3px solid var(--accent-strong);padding-bottom:28px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--font-display);font-size:clamp(28px,5vw,40px);line-height:1.15;font-weight:800;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--font-display);font-size:22px;font-weight:800;margin:0;text-wrap:balance}
+h3{font-size:16px;font-weight:700;margin:0}
+p{margin:0;max-width:68ch}
+.lede{font-size:17px;color:var(--muted);max-width:62ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--muted)}
+.meta b{color:var(--fg);font-weight:600}
+section{display:flex;flex-direction:column;gap:18px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+.muted{color:var(--muted)}
+code{font-family:var(--font-mono);font-size:.86em;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpi{background:var(--bg);padding:18px 18px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi .v{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;letter-spacing:-.02em}
+.kpi .v small{font-size:15px;font-weight:600;color:var(--muted)}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi.hl .v{color:var(--accent)}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.tbl.scroll{max-height:460px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface);position:sticky;top:0;z-index:1;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.n{min-width:220px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.chip.ok{color:var(--ok);background:var(--ok-bg)} .chip.warn{color:var(--warn);background:var(--warn-bg)} .chip.crit{color:var(--crit);background:var(--crit-bg)} .chip.info{color:var(--info);background:var(--info-bg)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.steps li:last-child{border-bottom:0}
+.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.steps .body{display:flex;flex-direction:column;gap:4px;min-width:0}
+.callout{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.pend{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pend-item{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:0 16px;align-items:start;border-bottom:1px solid var(--line);padding:14px 16px 14px 0}
+.pend-item:last-child{border-bottom:0}
+.pend-item .bar{align-self:stretch;margin:-14px 0}
+.pend-item.crit .bar{background:var(--crit)} .pend-item.warn .bar{background:var(--warn)} .pend-item.info .bar{background:var(--info)}
+.pend-item .txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pend-item .where{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;padding-top:2px}
+@media (max-width:560px){.pend-item{grid-template-columns:4px minmax(0,1fr)}.pend-item .where{grid-column:2;padding-top:6px}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=search]{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;flex:1 1 220px;max-width:320px}
+button{font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;min-height:36px}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:20px;display:flex;flex-direction:column;gap:4px}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">HMC HUB · Integración Tiendanube ↔ Finnegans</span>
+  <h1>Sincronización de stock y precios con Finnegans</h1>
+  <p class="lede">Finnegans sincronizaba el stock de apenas 431 publicaciones. Encontramos la causa y la corregimos con una importación masiva. Hoy 4.327 publicaciones están vinculadas, y en todas el stock y el precio coinciden con el ERP, menos en los 49 productos de CAT. Abajo están el resultado y lo que queda pendiente.</p>
+  <div class="meta"><span>Período <b>26 y 27 de noviembre de 2026</b></span><span>Fuente <b>reportes de publicaciones de Finnegans y exports de productos de Tiendanube</b></span></div>
+</header>
+
+<section>
+  <div class="sec-head"><h2>Resumen</h2></div>
+  <div class="kpis">
+    <div class="kpi"><span class="v">431</span><span class="l">publicaciones con SKU en Finnegans, antes</span></div>
+    <div class="kpi hl"><span class="v">4.327</span><span class="l">publicaciones vinculadas con SKU, ahora</span></div>
+    <div class="kpi"><span class="v">4.015</span><span class="l">productos con el stock corregido (3.988 que eran ilimitados y 27 desincronizados)</span></div>
+    <div class="kpi"><span class="v">4.278</span><span class="l">publicaciones con el mismo precio que el ERP (antes eran 4)</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Qué pasaba</h2>
+  <p>El problema no eran los SKU. En Tiendanube, 4.420 de los 4.421 productos ya tenían SKU, y coincidían con el código de Finnegans. La diferencia estaba en el stock: Finnegans solo vinculaba y sincronizaba los productos con <b>stock controlado</b>. Los que tenían <b>stock ilimitado</b> no tienen un número que Finnegans pueda actualizar.</p></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Stock en Tiendanube</th><th class="num">Publicaciones</th><th>SKU visible en Finnegans</th></tr></thead>
+    <tbody>
+      <tr><td>Controlado (un número)</td><td class="num">432</td><td><span class="chip ok">Sí, en las 432</span></td></tr>
+      <tr><td>Ilimitado (vacío)</td><td class="num">3.863</td><td><span class="chip crit">No, en ninguna</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Cruce del reporte de Finnegans con el export de productos de Tiendanube del 26/11, publicación por publicación.</p>
+</section>
+
+
+<section>
+  <div class="sec-head"><h2>Resultado</h2></div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th class="num">Antes (26/11)</th><th class="num">Después (27/11, 17:38)</th></tr></thead>
+    <tbody>
+      <tr><td>Publicaciones en Finnegans</td><td class="num">4.295</td><td class="num">4.413</td></tr>
+      <tr><td>Vinculadas con SKU</td><td class="num">431</td><td class="num"><b>4.327</b></td></tr>
+      <tr><td>Error "no se encontró en el depósito"</td><td class="num">88</td><td class="num">86</td></tr>
+      <tr><td>Con stock ilimitado en Tiendanube</td><td class="num">3.863</td><td class="num">0</td></tr>
+      <tr><td>Stock distinto entre Tiendanube y el ERP (con stock controlado)</td><td class="num">28</td><td class="num">0</td></tr>
+      <tr><td>Precio igual en Tiendanube y en el ERP</td><td class="num">4</td><td class="num"><b>4.278</b></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><h3>Cómo leer estos números</h3><p>Las publicaciones bajaron de 4.421 a 4.413 porque se eliminaron 8 duplicadas. Los únicos precios que no coinciden son los 49 de CAT, que se dejaron afuera a propósito. Los 86 productos con error de depósito no tienen precio en el ERP, así que no se pueden comparar. Después de una importación grande, el reporte de Finnegans tarda unos 70 minutos en mostrar los precios nuevos.</p></div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Pendientes</h2><p class="muted">Ordenados por impacto en las ventas.</p></div>
+  <div class="pend">
+    <div class="pend-item crit"><span class="bar"></span><div class="txt"><h3>Casi toda la tienda está sin stock</h3><p>Solo 5 productos tienen stock positivo, en el ERP y en la tienda. El resto se ve "Sin stock" y no se puede comprar. Hay que confirmar si la integración lee el depósito correcto o, si HMC vende sobre pedido, definir cómo mostrar esos productos.</p></div><span class="where">HMC · Finnegans</span></div>
+    <div class="pend-item crit"><span class="bar"></span><div class="txt"><h3>Los códigos de CAT apuntarían a otros artículos</h3><p>En 31 de los 49 productos de Catanese, el precio del ERP no tiene relación con el de la tienda. Por ejemplo, la palanca <code>CAT_3237</code> pasaría de $4.833 a $620.589, y la lustradora <code>CAT_1049</code> de $2.684.253 a $5.848. Parece que esos códigos corresponden a otro artículo en Finnegans, y en ese caso el stock también se estaría sincronizando mal. Hay que revisar en Finnegans 2 o 3 de esos códigos. La lista está más abajo.</p></div><span class="where">Finnegans</span></div>
+    <div class="pend-item crit"><span class="bar"></span><div class="txt"><h3>Dos hidrolavadoras a $1,52</h3><p><code>SIM_G3216</code> y <code>SIM_G3218</code> (hidrolavadoras Annovi) tienen precio $1,52 en Tiendanube. No están en el ERP, así que la importación no las corrigió. Hay que cargarles el precio correcto a mano antes de que tengan stock.</p></div><span class="where">Tiendanube</span></div>
+    <div class="pend-item warn"><span class="bar"></span><div class="txt"><h3>86 códigos que no están en el ERP</h3><p>Ninguno tiene precio en el ERP, así que en la mayoría el código directamente no existe en Finnegans. Están separados en 4 grupos. Conviene empezar por los proveedores que no tienen ningún producto vinculado (Seery, LH, MEC, Sincrolamp): con ver en Finnegans cómo está codificado un solo producto, se pueden corregir todos. La lista está más abajo.</p></div><span class="where">Finnegans · Tiendanube</span></div>
+            <div class="pend-item warn"><span class="bar"></span><div class="txt"><h3>Par <code>RUM_1025427</code> sin resolver</h3><p>Una publicación es el generador Niwa "GNW-28" y la otra el "GNW-28-E". Pueden ser dos modelos distintos con el mismo SKU por error. Si son distintos, hay que darle al segundo su código correcto de Finnegans.</p></div><span class="where">HMC</span></div>
+        <div class="pend-item info"><span class="bar"></span><div class="txt"><h3>Peso y medidas para Andreani</h3><p>Todos los productos tienen peso 0. Andreani necesita el peso y las medidas para aparecer en el checkout. Hay que ver si el ERP los trae.</p></div><span class="where">Finnegans</span></div>
+  </div>
+</section>
+
+<section id="cat" data-list>
+  <div class="sec-head"><h2>Productos de CAT fuera de la importación de precios <span class="count">(49)</span></h2><p class="muted">Precio actual en Tiendanube contra el precio del ERP para el mismo código. Si en Finnegans el código es de otro artículo, hay que cambiar el SKU en Tiendanube.</p></div>
+  <div class="tools">
+    <input type="search" id="q-cat" placeholder="Buscar SKU o producto" aria-label="Buscar en productos de CAT">
+    <button type="button" data-copy>Copiar SKU visibles</button>
+    <span class="count" data-shown></span>
+  </div>
+  <div class="tbl scroll"><table>
+    <thead><tr><th>SKU</th><th>Producto en Tiendanube</th><th class="num">Precio Tiendanube</th><th class="num">Precio ERP</th><th class="num">Variación</th></tr></thead>
+    <tbody><tr data-sku="CAT_1049" data-cat=""><td class=""><code>CAT_1049</code></td><td class="n">LUSTRADORA SUPER SPEED HS 1500</td><td class="num">$2.684.253,78</td><td class="num">$5.848,21</td><td class="num">-99,8%</td></tr>
+<tr data-sku="CAT_1061" data-cat=""><td class=""><code>CAT_1061</code></td><td class="n">LUSTRADORA SUPER SPEED 28-C</td><td class="num">$1.235.282,99</td><td class="num">$2.966.100,42</td><td class="num">+140,1%</td></tr>
+<tr data-sku="CAT_1062" data-cat=""><td class=""><code>CAT_1062</code></td><td class="n">LUSTRADORA SUPER SPEED 33-C</td><td class="num">$1.311.198,82</td><td class="num">$1.364.987,70</td><td class="num">+4,1%</td></tr>
+<tr data-sku="CAT_1063" data-cat=""><td class=""><code>CAT_1063</code></td><td class="n">LUSTRADORA SUPER SPEED 39-C</td><td class="num">$1.397.424,52</td><td class="num">$1.448.874,70</td><td class="num">+3,7%</td></tr>
+<tr data-sku="CAT_1064" data-cat=""><td class=""><code>CAT_1064</code></td><td class="n">LUSTRADORA SUPER SPEED 44-C</td><td class="num">$1.513.641,88</td><td class="num">$1.690.883,67</td><td class="num">+11,7%</td></tr>
+<tr data-sku="CAT_1073" data-cat=""><td class=""><code>CAT_1073</code></td><td class="n">LAVADORA SUPER SPEED 44-L</td><td class="num">$1.641.107,03</td><td class="num">$1.672.574,28</td><td class="num">+1,9%</td></tr>
+<tr data-sku="CAT_11032" data-cat=""><td class=""><code>CAT_11032</code></td><td class="n">ASPIRADORA SUPER SPEED NC3 SERIE II</td><td class="num">$2.559.600,54</td><td class="num">$1.985.739,50</td><td class="num">-22,4%</td></tr>
+<tr data-sku="CAT_116308" data-cat=""><td class=""><code>CAT_116308</code></td><td class="n">DISCO 3M SCOTCH BRITE NEGRO 17&quot;</td><td class="num">$36.870,24</td><td class="num">$3.097.116,65</td><td class="num">+8300,0%</td></tr>
+<tr data-sku="CAT_116309" data-cat=""><td class=""><code>CAT_116309</code></td><td class="n">DISCO 3M SCOTCH BRITE NEGRO 13&quot;</td><td class="num">$26.076,63</td><td class="num">$44.612,99</td><td class="num">+71,1%</td></tr>
+<tr data-sku="CAT_117357" data-cat=""><td class=""><code>CAT_117357</code></td><td class="n">DISCO 3M SCOTCH BRITE BLANCO 16&quot;</td><td class="num">$33.527,09</td><td class="num">$31.552,72</td><td class="num">-5,9%</td></tr>
+<tr data-sku="CAT_117358" data-cat=""><td class=""><code>CAT_117358</code></td><td class="n">DISCO 3M SCOTCH BRITE BLANCO 13&quot;</td><td class="num">$26.076,63</td><td class="num">$40.567,78</td><td class="num">+55,6%</td></tr>
+<tr data-sku="CAT_117359" data-cat=""><td class=""><code>CAT_117359</code></td><td class="n">DISCO 3M SCOTCH BRITE BLANCO 17&quot;</td><td class="num">$36.870,24</td><td class="num">$31.552,72</td><td class="num">-14,4%</td></tr>
+<tr data-sku="CAT_1203" data-cat=""><td class=""><code>CAT_1203</code></td><td class="n">CEPILLO LAVAR PISOS 39 CM</td><td class="num">$168.113,00</td><td class="num">$44.612,99</td><td class="num">-73,5%</td></tr>
+<tr data-sku="CAT_1204" data-cat=""><td class=""><code>CAT_1204</code></td><td class="n">CEPILLO LAVAR PISOS 44 CM</td><td class="num">$210.141,25</td><td class="num">$203.416,73</td><td class="num">-3,2%</td></tr>
+<tr data-sku="CAT_120945" data-cat=""><td class=""><code>CAT_120945</code></td><td class="n">DISCO 3M NATURAL BLEND WHITE BLANCO 20&quot;</td><td class="num">$56.202,00</td><td class="num">$254.270,91</td><td class="num">+352,4%</td></tr>
+<tr data-sku="CAT_1221P" data-cat=""><td class=""><code>CAT_1221P</code></td><td class="n">CEPILLO PITA LUSTRAR PISOS 28 CM</td><td class="num">$150.919,63</td><td class="num">$68.004,42</td><td class="num">-54,9%</td></tr>
+<tr data-sku="CAT_1222P" data-cat=""><td class=""><code>CAT_1222P</code></td><td class="n">CEPILLO PITA LUSTRAR PISOS 33 CM</td><td class="num">$160.471,50</td><td class="num">$182.612,75</td><td class="num">+13,8%</td></tr>
+<tr data-sku="CAT_1223P" data-cat=""><td class=""><code>CAT_1223P</code></td><td class="n">CEPILLO PITA LUSTRAR PISOS 39 CM</td><td class="num">$198.679,00</td><td class="num">$248.156,48</td><td class="num">+24,9%</td></tr>
+<tr data-sku="CAT_1224P" data-cat=""><td class=""><code>CAT_1224P</code></td><td class="n">CEPILLO PITA LUSTRAR PISOS 44 CM</td><td class="num">$0,00</td><td class="num">$307.809,48</td><td class="num">antes $0</td></tr>
+<tr data-sku="CAT_1245" data-cat=""><td class=""><code>CAT_1245</code></td><td class="n">BRIDA SUPER SPEED MODELO C</td><td class="num">$6.778,75</td><td class="num">$240.401,59</td><td class="num">+3446,4%</td></tr>
+<tr data-sku="CAT_124871" data-cat=""><td class=""><code>CAT_124871</code></td><td class="n">DISCO 3M SCOTCH BRITE ROJO 20&quot;</td><td class="num">$48.141,45</td><td class="num">$8.202,29</td><td class="num">-83,0%</td></tr>
+<tr data-sku="CAT_1420" data-cat=""><td class=""><code>CAT_1420</code></td><td class="n">ASPIRADORA FORZA 202WD</td><td class="num">$756.727,89</td><td class="num">$40.567,78</td><td class="num">-94,6%</td></tr>
+<tr data-sku="CAT_1620" data-cat=""><td class=""><code>CAT_1620</code></td><td class="n">ASPIRADORA FORZA 402 WD</td><td class="num">$1.196.856,10</td><td class="num">$1.119.316,96</td><td class="num">-6,5%</td></tr>
+<tr data-sku="CAT_1630" data-cat=""><td class=""><code>CAT_1630</code></td><td class="n">ASPIRADORA FORZA 403 WD</td><td class="num">$1.330.880,62</td><td class="num">$1.448.195,88</td><td class="num">+8,8%</td></tr>
+<tr data-sku="CAT_1852" data-cat=""><td class=""><code>CAT_1852</code></td><td class="n">DISCO DE ARRASTRE 33 CM</td><td class="num">$135.636,63</td><td class="num">$1.610.365,54</td><td class="num">+1087,3%</td></tr>
+<tr data-sku="CAT_1853" data-cat=""><td class=""><code>CAT_1853</code></td><td class="n">DISCO DE ARRASTRE 39 CM</td><td class="num">$156.650,75</td><td class="num">$164.120,32</td><td class="num">+4,8%</td></tr>
+<tr data-sku="CAT_1854" data-cat=""><td class=""><code>CAT_1854</code></td><td class="n">DISCO DE ARRASTRE 44 CM</td><td class="num">$168.113,00</td><td class="num">$189.547,41</td><td class="num">+12,8%</td></tr>
+<tr data-sku="CAT_2767" data-cat=""><td class=""><code>CAT_2767</code></td><td class="n">BOQUILLA PLANA RINCONERA 38MM</td><td class="num">$4.775,94</td><td class="num">$203.416,73</td><td class="num">+4159,2%</td></tr>
+<tr data-sku="CAT_28841" data-cat=""><td class=""><code>CAT_28841</code></td><td class="n">PIÑON 28</td><td class="num">$14.790,00</td><td class="num">$5.778,89</td><td class="num">-60,9%</td></tr>
+<tr data-sku="CAT_28842" data-cat=""><td class=""><code>CAT_28842</code></td><td class="n">PIÑON 33</td><td class="num">$14.790,00</td><td class="num">$17.895,90</td><td class="num">+21,0%</td></tr>
+<tr data-sku="CAT_28843" data-cat=""><td class=""><code>CAT_28843</code></td><td class="n">PIÑON 39-44</td><td class="num">$43.174,48</td><td class="num">$17.895,90</td><td class="num">-58,5%</td></tr>
+<tr data-sku="CAT_2894" data-cat=""><td class=""><code>CAT_2894</code></td><td class="n">PORTARUEDAS LUSTRADORA</td><td class="num">$6.208,73</td><td class="num">$9.246,22</td><td class="num">+48,9%</td></tr>
+<tr data-sku="CAT_2910B" data-cat=""><td class=""><code>CAT_2910B</code></td><td class="n">CORONA PORTACEPILLO 39C-44C-33L-39L-44L</td><td class="num">$229.245,00</td><td class="num">$5.185,34</td><td class="num">-97,7%</td></tr>
+<tr data-sku="CAT_3103" data-cat=""><td class=""><code>CAT_3103</code></td><td class="n">CARRO MILENIUM 1X1X0,47</td><td class="num">$512.884,00</td><td class="num">$18.543,68</td><td class="num">-96,4%</td></tr>
+<tr data-sku="CAT_3237" data-cat=""><td class=""><code>CAT_3237</code></td><td class="n">PALANCA LLAVE NC PLASTICA</td><td class="num">$4.833,87</td><td class="num">$620.589,63</td><td class="num">+12738,4%</td></tr>
+<tr data-sku="CAT_4280" data-cat=""><td class=""><code>CAT_4280</code></td><td class="n">BOCA DE ENTRADA PLASTICA</td><td class="num">$7.831,60</td><td class="num">$23.115,54</td><td class="num">+195,2%</td></tr>
+<tr data-sku="CAT_4290" data-cat=""><td class=""><code>CAT_4290</code></td><td class="n">GANCHO PLASTICO FORZA 400</td><td class="num">$4.131,49</td><td class="num">$9.476,23</td><td class="num">+129,4%</td></tr>
+<tr data-sku="CAT_4521" data-cat=""><td class=""><code>CAT_4521</code></td><td class="n">CEPILLO REDONDO P/TAPIZADOS</td><td class="num">$16.237,25</td><td class="num">$44.473,24</td><td class="num">+173,9%</td></tr>
+<tr data-sku="CAT_4570" data-cat=""><td class=""><code>CAT_4570</code></td><td class="n">MANGUERA ASPIRADORA CON TERMINAL CURVO X 2,5 MTS</td><td class="num">$47.758,80</td><td class="num">$5.893,72</td><td class="num">-87,7%</td></tr>
+<tr data-sku="CAT_4570D" data-cat=""><td class=""><code>CAT_4570D</code></td><td class="n">MANGUERA ASPIRADORA CON TERMINAL CURVO X 10 MTS</td><td class="num">$185.306,38</td><td class="num">$57.788,14</td><td class="num">-68,8%</td></tr>
+<tr data-sku="CAT_5002" data-cat=""><td class=""><code>CAT_5002</code></td><td class="n">MOPA 350 GR CON BANDA - BUCKLE ALG/POL AZUL (ex:0500B)</td><td class="num">$23.516,10</td><td class="num">$3.929,62</td><td class="num">-83,3%</td></tr>
+<tr data-sku="CAT_70002" data-cat=""><td class=""><code>CAT_70002</code></td><td class="n">MOPA SECA 60x12 CM ALGODON TUFTING PRO - LAMPAZO REPUESTO CON BOTON</td><td class="num">$19.596,75</td><td class="num">$82.984,78</td><td class="num">+323,5%</td></tr>
+<tr data-sku="CAT_79603" data-cat=""><td class=""><code>CAT_79603</code></td><td class="n">BALDE VEGA C/ESCURRIDOR Y RUEDAS - 30 LTS (7960R)</td><td class="num">$162.104,56</td><td class="num">$23.712,07</td><td class="num">-85,4%</td></tr>
+<tr data-sku="CAT_7962" data-cat=""><td class=""><code>CAT_7962</code></td><td class="n">BALDE DOBLE ORION CON PRENSA 8000</td><td class="num">$344.089,35</td><td class="num">$196.146,52</td><td class="num">-43,0%</td></tr>
+<tr data-sku="CAT_8011" data-cat=""><td class=""><code>CAT_8011</code></td><td class="n">MOPA SECA 100CM ALGODON PROFESIONAL - LAMPAZO REPUESTO PARA ATAR</td><td class="num">$40.906,68</td><td class="num">$416.348,11</td><td class="num">+917,8%</td></tr>
+<tr data-sku="CAT_LI120" data-cat=""><td class=""><code>CAT_LI120</code></td><td class="n">DISCO TELA AA GRANO 120 - 17&quot;</td><td class="num">$7.626,71</td><td class="num">$5.458,25</td><td class="num">-28,4%</td></tr>
+<tr data-sku="CAT_LI40" data-cat=""><td class=""><code>CAT_LI40</code></td><td class="n">DISCO TELA AA GRANO 40 - 17&quot;</td><td class="num">$9.164,87</td><td class="num">$9.228,32</td><td class="num">+0,7%</td></tr>
+<tr data-sku="CAT_PICOBELLO151" data-cat=""><td class=""><code>CAT_PICOBELLO151</code></td><td class="n">BARREDORA ASPIRADORA EUREKA PICOBELLO 151</td><td class="num">$4.332.237,50</td><td class="num">$8.443,54</td><td class="num">-99,8%</td></tr>
+<tr data-sku="CAT_SS17N" data-cat=""><td class=""><code>CAT_SS17N</code></td><td class="n">LAVADORA SECADORA SUPER SCRUBBER 17N</td><td class="num">$4.708.689,84</td><td class="num">$4.787.122,44</td><td class="num">+1,7%</td></tr></tbody>
+  </table></div>
+</section>
+
+<section id="deposito" data-list>
+  <div class="sec-head"><h2>Códigos que no están en el ERP <span class="count">(86)</span></h2><p class="muted">Finnegans responde "No se encontró el producto en el depósito con el código…". En cada uno, primero hay que buscar el artículo en Finnegans por nombre.</p></div>
+  <div class="tools">
+    <input type="search" id="q-er" placeholder="Buscar SKU, producto o marca" aria-label="Buscar en códigos fuera del ERP">
+    <button type="button" data-cat="" aria-pressed="true">Todos</button>
+    <button type="button" data-cat="1. Tiene precio en la tienda" aria-pressed="false">Tiene precio en la tienda (14)</button>
+    <button type="button" data-cat="2. Proveedor sin productos vinculados" aria-pressed="false">Proveedor sin productos vinculados (10)</button>
+    <button type="button" data-cat="3. Código con sufijo" aria-pressed="false">Código con sufijo (10)</button>
+    <button type="button" data-cat="4. Sin precio en ningún sistema" aria-pressed="false">Sin precio en ningún sistema (52)</button>
+    <button type="button" data-copy>Copiar SKU visibles</button>
+    <span class="count" data-shown></span>
+  </div>
+  <div class="tbl scroll"><table>
+    <thead><tr><th>SKU</th><th>Producto</th><th>Marca</th><th class="num">Precio Tiendanube</th><th>Grupo</th></tr></thead>
+    <tbody><tr data-sku="CZE_920000122" data-cat="1. Tiene precio en la tienda"><td class=""><code>CZE_920000122</code></td><td class="n">RAIL ALUMINIO CR 4800mm</td><td class="">CZERWENY</td><td class="num">$96.359,79</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="EIN_49109283" data-cat="1. Tiene precio en la tienda"><td class=""><code>EIN_49109283</code></td><td class="n">JUEGO DE PUNTAS X 12 PIEZAS (10MM - 21MM)</td><td class="">EINHELL</td><td class="num">$94.251,93</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="LAH_PEAD02504" data-cat="1. Tiene precio en la tienda"><td class=""><code>LAH_PEAD02504</code></td><td class="n">MANGUERA POLIETILENO 25 MM K 6 CAÑO</td><td class="">LH</td><td class="num">$90.219,92</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="LAH_PEAD03204" data-cat="1. Tiene precio en la tienda"><td class=""><code>LAH_PEAD03204</code></td><td class="n">CAÑO POLIETILENO 32 MM K4 ROLLO X 100 MTS</td><td class="">LH</td><td class="num">$123.634,20</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="LAH_PEAD04004" data-cat="1. Tiene precio en la tienda"><td class=""><code>LAH_PEAD04004</code></td><td class="n">CAÑO POLIETILENO 40 MM K4 ROLLO X 100 MTS</td><td class="">LH</td><td class="num">$167.073,88</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="LAH_PEAD05004" data-cat="1. Tiene precio en la tienda"><td class=""><code>LAH_PEAD05004</code></td><td class="n">CAÑO POLIETILENO 50 MM K4 ROLLO X 100 MTS</td><td class="">LH</td><td class="num">$232.180,08</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="MUN_0104440" data-cat="1. Tiene precio en la tienda"><td class=""><code>MUN_0104440</code></td><td class="n">PIÑON PASO 3/8&quot; 104440X - ESTRELLA - 6 DIENTES</td><td class="">OREGON</td><td class="num">$26.957,78</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="SEE_1000" data-cat="1. Tiene precio en la tienda"><td class=""><code>SEE_1000</code></td><td class="n">Hoyadora HT 10 con motor</td><td class="">SEERY</td><td class="num">$1.115.888,40</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="SEE_1027/1" data-cat="1. Tiene precio en la tienda"><td class=""><code>SEE_1027/1</code></td><td class="n">ALARGADOR STD 50 CM PARA HOYADORA SEERY</td><td class="">SEERY</td><td class="num">$30.057,60</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="SEE_250" data-cat="1. Tiene precio en la tienda"><td class=""><code>SEE_250</code></td><td class="n">Mecha hoyadora doble helice 250 mm x 800 mm</td><td class="">SEERY</td><td class="num">$127.744,80</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="SEE_HB800SS" data-cat="1. Tiene precio en la tienda"><td class=""><code>SEE_HB800SS</code></td><td class="n">Sierra Sin Fin SEERY HB 800 SS</td><td class="">SEERY</td><td class="num">$555.104,00</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="SEE_HI2380SS" data-cat="1. Tiene precio en la tienda"><td class=""><code>SEE_HI2380SS</code></td><td class="n">Sierra Sin Fin HIDRO Hi 2380 SS</td><td class="">SEERY</td><td class="num">$1.208.400,00</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="SIM_G3216" data-cat="1. Tiene precio en la tienda"><td class=""><code>SIM_G3216</code></td><td class="n">HIDROLAVADORA ANNOVI 757 130 BAR BLUE CLEAN</td><td class="">GAMMA</td><td class="num">$1,52</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="SIM_G3218" data-cat="1. Tiene precio en la tienda"><td class=""><code>SIM_G3218</code></td><td class="n">HIDROLAVADORA ANNOVI 935 200 BAR | Motor 6600 W | 780 L/hora | 1450 r.p.m. | Trifásica | A cigüeñal | 35 Kg</td><td class="">GAMMA</td><td class="num">$1,52</td><td class=""><span class="chip crit">Tiene precio en la tienda</span></td></tr>
+<tr data-sku="BCE2-PRO" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>BCE2-PRO</code></td><td class="n">CRIQUE HIDRAULICO BOTELLA ESPECIAL 2 TON TELESCOPICO</td><td class="">TORLETTI</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="EC2000" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>EC2000</code></td><td class="n">EC2000TG</td><td class="">ADIABATIC</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="EC3000" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>EC3000</code></td><td class="n">EC3000PLCA</td><td class="">ADIABATIC</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="MEC_1000429" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>MEC_1000429</code></td><td class="n">MOTOR TRIFASICO MS 132M2 ALU/TRI 4P B3 12.5HP</td><td class="">MEC</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="MEC_1001644" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>MEC_1001644</code></td><td class="n">MOTOR ELECTRICO. M/ALU BP NAC. 6P B3 3/4HP</td><td class="">MEC</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="MEC_1001757" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>MEC_1001757</code></td><td class="n">MOTOR ELECTRICO MONOFASICO M/ALU AP NAC. 4P B3 2HP MONOF</td><td class="">MEC</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="PIC-RG-PEREN-EXC-25" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>PIC-RG-PEREN-EXC-25</code></td><td class="n">RAIGRAS PERENNE EXCEL I X 25 KG</td><td class="">PICASSO</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="PWB200-21T" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>PWB200-21T</code></td><td class="n">Hidrolavadora Profesional Powerclean Simil Ip Placa Base 200 Bar 21 L/min 380V Trifasica</td><td class="">POWERCLEAN</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="SEE_HTC" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>SEE_HTC</code></td><td class="n">Hoyadora HT C</td><td class="">SEERY</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="SINCROLAMP_250" data-cat="2. Proveedor sin productos vinculados"><td class=""><code>SINCROLAMP_250</code></td><td class="n">SOLDADORA SINCROLAMP UNIMIG 250</td><td class="">SINCROLAMP</td><td class="num">$0,00</td><td class=""><span class="chip warn">Proveedor sin productos vinculados</span></td></tr>
+<tr data-sku="BTA_133001.1" data-cat="3. Código con sufijo"><td class=""><code>BTA_133001.1</code></td><td class="n">ASPIRADORA BTA PO/LI LAVAT.PLAS 20L</td><td class="">BTA</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="BTA_193068.1" data-cat="3. Código con sufijo"><td class=""><code>BTA_193068.1</code></td><td class="n">TANQUE PULVERIZADOR 12V- 100 Litros</td><td class="">BTA</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="CHE_456/2" data-cat="3. Código con sufijo"><td class=""><code>CHE_456/2</code></td><td class="n">PICO SURTIDOR CORTE MANUAL</td><td class="">CHERTA</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="ENE_EG4000_S/T" data-cat="3. Código con sufijo"><td class=""><code>ENE_EG4000_S/T</code></td><td class="n">GRUPO ELECTROGENO MONOFASICO EG4000 - 6,5HP - MOTOR HONDA GX 200 - ARRANQUE MANUAL</td><td class="">HONDA</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="ENE_EG8000-E3_S/T" data-cat="3. Código con sufijo"><td class=""><code>ENE_EG8000-E3_S/T</code></td><td class="n">GRUPO ELECTROGENO TRIFASICO EG8000VCA 50HZ 3000RPM - MOTOR HONDA GX 390 13 HP - ARRANQUE ELECTRICO</td><td class="">HONDA</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="ITU_19837_3M" data-cat="3. Código con sufijo"><td class=""><code>ITU_19837_3M</code></td><td class="n">Semi máscara de polímeros sintéticos 6200 talle mediano</td><td class="">3M</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="ITU_19840_3M" data-cat="3. Código con sufijo"><td class=""><code>ITU_19840_3M</code></td><td class="n">Cartucho para vapores orgánicos y gases ácidos 6003.</td><td class="">3M</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="ITU_30061_3M" data-cat="3. Código con sufijo"><td class=""><code>ITU_30061_3M</code></td><td class="n">Máscara de cara completa 6800. No incluye filtros ni prefiltros.</td><td class="">3M</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="ITU_31809_3M" data-cat="3. Código con sufijo"><td class=""><code>ITU_31809_3M</code></td><td class="n">Prefiltro 5N11 polvos humos y neblinas N95</td><td class="">3M</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="ITU_65316_3M" data-cat="3. Código con sufijo"><td class=""><code>ITU_65316_3M</code></td><td class="n">501 Retenedor para prefiltro 5N11</td><td class="">3M</td><td class="num">$0,00</td><td class=""><span class="chip info">Código con sufijo</span></td></tr>
+<tr data-sku="CAT_1560" data-cat="4. Sin precio en ningún sistema"><td class=""><code>CAT_1560</code></td><td class="n">ASPIRADORA FORZA 303WD</td><td class="">CATANESE</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="CAT_LI160" data-cat="4. Sin precio en ningún sistema"><td class=""><code>CAT_LI160</code></td><td class="n">DISCO TELA AA GRANO 60 - 17&quot;</td><td class="">DOBLE A</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="CAT_LI180" data-cat="4. Sin precio en ningún sistema"><td class=""><code>CAT_LI180</code></td><td class="n">DISCO TELA AA GRANO 80 - 17&quot;</td><td class="">DOBLE A</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="CHE_600" data-cat="4. Sin precio en ningún sistema"><td class=""><code>CHE_600</code></td><td class="n">ELECTROBOMBA AUTOCEBANTE</td><td class="">CHERTA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="COM_1002575" data-cat="4. Sin precio en ningún sistema"><td class=""><code>COM_1002575</code></td><td class="n">ELECTROBOMBA SUM 3SDM2/21 0.75HP 3&quot; 3&quot; 220 VOLT MEC</td><td class="">MEC</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="DIB_RA2SRE" data-cat="4. Sin precio en ningún sistema"><td class=""><code>DIB_RA2SRE</code></td><td class="n">CORTACESPED Electrica 2 Posiciones C/Canasto R42SRE</td><td class="">DIBRA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="EIN_2270097" data-cat="4. Sin precio en ningún sistema"><td class=""><code>EIN_2270097</code></td><td class="n">NIVELADOR LASER TC-LL 1</td><td class="">EINHELL</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="EIN_4259671" data-cat="4. Sin precio en ningún sistema"><td class=""><code>EIN_4259671</code></td><td class="n">Taladro Percutor TE-ID 750/1 E</td><td class="">EINHELL</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="ENE_PSUF-10M" data-cat="4. Sin precio en ningún sistema"><td class=""><code>ENE_PSUF-10M</code></td><td class="n">Panel Solar Monocristalino Ultrafino (Negro) - 10W</td><td class="">ENERTIK</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="FAS_770" data-cat="4. Sin precio en ningún sistema"><td class=""><code>FAS_770</code></td><td class="n">HORMIGONERA 130 LTS. MOTOR 1 HP CON LLAVE - RUEDA PLASTICA</td><td class="">FASSI</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="FGP_02004057021" data-cat="4. Sin precio en ningún sistema"><td class=""><code>FGP_02004057021</code></td><td class="n">Protector Facial Mascara Fravida Con Arnes A Cremallera Color Amarillo</td><td class="">FRAVIDA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="FIA_230151115" data-cat="4. Sin precio en ningún sistema"><td class=""><code>FIA_230151115</code></td><td class="n">PANEL SOLAR 150W - 12 V</td><td class="">FIASA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="HON_HRX217" data-cat="4. Sin precio en ningún sistema"><td class=""><code>HON_HRX217</code></td><td class="n">CORTACESPED Honda HRX217</td><td class="">HONDA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="ITU_06019H90H2" data-cat="4. Sin precio en ningún sistema"><td class=""><code>ITU_06019H90H2</code></td><td class="n">Kit taladro percutor atornillador GSB185LI + Amoladora inalambrica GWS 180-LI</td><td class="">BOSCH</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="ITU_25960AR" data-cat="4. Sin precio en ningún sistema"><td class=""><code>ITU_25960AR</code></td><td class="n">Martillo Demoledor Dewalt D25960-ar 35 Joules 1600w 28mm</td><td class="">DEWALT</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="ITU_2609390394" data-cat="4. Sin precio en ningún sistema"><td class=""><code>ITU_2609390394</code></td><td class="n">Cincel SDS-Plus plano, longitud 250 Mm, filo de corte 20Mm</td><td class="">BOSCH</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="ITU_361250" data-cat="4. Sin precio en ningún sistema"><td class=""><code>ITU_361250</code></td><td class="n">Manguera Trenzada con Malla textil - Trenzada Reforzada - Resiste 5 Kg/cm2 - 12 A 25 mm de diámetro interior - 50 mts.</td><td class="">FREPLAST</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="ITU_361950" data-cat="4. Sin precio en ningún sistema"><td class=""><code>ITU_361950</code></td><td class="n">Manguera Trenzada con Malla textil - Trenzada Reforzada - Resiste 5 Kg/cm2 - 19 mm de diámetro interior - 50 mts.</td><td class="">FREPLAST</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="ITU_362550" data-cat="4. Sin precio en ningún sistema"><td class=""><code>ITU_362550</code></td><td class="n">Manguera Trenzada con Malla textil - Trenzada Reforzada - Resiste 5 Kg/cm2 - 25 mm de diámetro interior - 50 mts.</td><td class="">FREPLAST</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="ITU_49260106" data-cat="4. Sin precio en ningún sistema"><td class=""><code>ITU_49260106</code></td><td class="n">Mechas SDS 4 filos 6x160</td><td class="">KWB</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="ITU_49260108" data-cat="4. Sin precio en ningún sistema"><td class=""><code>ITU_49260108</code></td><td class="n">Mechas SDS 4 filos 8x160</td><td class="">KWB</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="LUS_IRON-180" data-cat="4. Sin precio en ningún sistema"><td class=""><code>LUS_IRON-180</code></td><td class="n">SOLDADORA INVERTER IRON-180</td><td class="">LUSQTOFF</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="LUS_IRON-250" data-cat="4. Sin precio en ningún sistema"><td class=""><code>LUS_IRON-250</code></td><td class="n">SOLDADORA INVERTER IRON-250</td><td class="">LUSQTOFF</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="LUS_MIG_350" data-cat="4. Sin precio en ningún sistema"><td class=""><code>LUS_MIG_350</code></td><td class="n">SOLDADORA MIG-MAG SMART_MIG350</td><td class="">LUSQTOFF</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="MUN_158.2003807" data-cat="4. Sin precio en ningún sistema"><td class=""><code>MUN_158.2003807</code></td><td class="n">MOTOSIERRA GREENWORKS 40V</td><td class="">GREENWORKS</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="MUN_55.31-240" data-cat="4. Sin precio en ningún sistema"><td class=""><code>MUN_55.31-240</code></td><td class="n">SOGA ARRANQUE DIAM 3,2MM - L. 61M - ROLLO</td><td class="">OREGON</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="MUN_55.85-010" data-cat="4. Sin precio en ningún sistema"><td class=""><code>MUN_55.85-010</code></td><td class="n">EJE TORRETA - L. 5.37&quot; / DE 0.8&quot; / R. 5/8-18 UNF / R. HEMBRA 3/8-24 UNF/ 48D 1&quot; / 48D 3/4&quot;</td><td class="">OREGON</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="MUN_68.0343075" data-cat="4. Sin precio en ningún sistema"><td class=""><code>MUN_68.0343075</code></td><td class="n">MANGUERA HDL</td><td class="">HUNTER</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PAP_0_092_M67_044" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PAP_0_092_M67_044</code></td><td class="n">BATERIA BOSCH BTX7</td><td class="">BOSCH</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PAP_0_092_M67_046" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PAP_0_092_M67_046</code></td><td class="n">BATERIA BOSCH BTX9</td><td class="">BOSCH</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PAP_0_092_M67_048" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PAP_0_092_M67_048</code></td><td class="n">BATERIA BOSCH BTX14</td><td class="">BOSCH</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PAP_SHARP-X_ARG" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PAP_SHARP-X_ARG</code></td><td class="n">AFILADOR SHARP X ARG NACIONAL</td><td class="">BAHCO</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PIC_BER_1" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PIC_BER_1</code></td><td class="n">BERMUDA SOBRE 100 G</td><td class="">PICASSO</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PIC_BER_10" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PIC_BER_10</code></td><td class="n">BERMUDA BOLSA 10 KG</td><td class="">PICASSO</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PIC_BER_2" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PIC_BER_2</code></td><td class="n">BERMUDA SOBRE 200 G</td><td class="">PICASSO</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PIC_BER_3" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PIC_BER_3</code></td><td class="n">BERMUDA POTE 1 KG</td><td class="">PICASSO</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PIC_BER_4" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PIC_BER_4</code></td><td class="n">BERMUDA BOLSA 5 KG</td><td class="">PICASSO</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="PIC_DICH_1" data-cat="4. Sin precio en ningún sistema"><td class=""><code>PIC_DICH_1</code></td><td class="n">DICHONDRA SOBRE 200 GRS</td><td class="">PICASSO</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_0712409" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_0712409</code></td><td class="n">Generador Husqvarna G8500P</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_2238930" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_2238930</code></td><td class="n">Copa Diam HVA Turbo4&quot;1/2 TACTI-GRIND G45 582242230</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_3013001" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_3013001</code></td><td class="n">Cadena Carlton 3/8&quot;LP 1,3 N1C-100R 91 VXL</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_7071501" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_7071501</code></td><td class="n">Cortadora de Potencia Husqvarna K1270 Rail</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_7152401" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_7152401</code></td><td class="n">Plataforma para Rider Husqvarna de 103 cm (R316TX)</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_7152601" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_7152601</code></td><td class="n">Plataforma para Rider Husqvarna de 94 cm (R316TX)</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_7195701" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_7195701</code></td><td class="n">Cortadora de Potencia Husqvarna K760 Cut-n-Break</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_7915503" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_7915503</code></td><td class="n">SOPLADOR A BATERIA HUSQVARNA 525iB MARK</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_8180402" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_8180402</code></td><td class="n">Tambor de Aceite 2T Husqvarna LS+ 208L</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="RUM_9396301" data-cat="4. Sin precio en ningún sistema"><td class=""><code>RUM_9396301</code></td><td class="n">ACEITE HVA PREMIUM ADHESIVO P/CADENA</td><td class="">HUSQVARNA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="SIM_G3472AR" data-cat="4. Sin precio en ningún sistema"><td class=""><code>SIM_G3472AR</code></td><td class="n">Soldadora Inverter GAMMA ARC 160</td><td class="">GAMMA</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="TOD_IIPGG00000040" data-cat="4. Sin precio en ningún sistema"><td class=""><code>TOD_IIPGG00000040</code></td><td class="n">MANOMETRO 0 a 4 at Inox</td><td class="">CODITAL FRANCE</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="TOR_DT-513M" data-cat="4. Sin precio en ningún sistema"><td class=""><code>TOR_DT-513M</code></td><td class="n">DESMONTADORA DE NEUMATICOS SEMI AUTO 220V HASTA 24&quot; TORQUE</td><td class="">TORLETTI</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr>
+<tr data-sku="TOR_P15P4C" data-cat="4. Sin precio en ningún sistema"><td class=""><code>TOR_P15P4C</code></td><td class="n">PRENSA HIDRÁULICA 15 TON DE PIE 4 COLUMNAS SIMPLE BOMBA</td><td class="">TORLETTI</td><td class="num">$0,00</td><td class=""><span class="chip ok">Sin precio en ningún sistema</span></td></tr></tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Grupo</th><th>Qué hacer</th></tr></thead>
+    <tbody><tr><td><span class="chip crit">Tiene precio en la tienda</span></td><td>Se puede vender: buscar el artículo en Finnegans por nombre. Si existe con otro código, cambiar el SKU en Tiendanube; si existe sin depósito, asignarlo; si no existe, darlo de alta.</td></tr>
+<tr><td><span class="chip warn">Proveedor sin productos vinculados</span></td><td>Ningún producto de Seery, LH, MEC o Sincrolamp vincula, ni los códigos sin prefijo. Probablemente en Finnegans usan otra codificación: con ver un producto de cada proveedor se pueden corregir todos.</td></tr>
+<tr><td><span class="chip info">Código con sufijo</span></td><td>Probar el código sin el sufijo (_3M, .1, /1, _S/T) en Finnegans. Si existe así, cambiar el SKU en Tiendanube.</td></tr>
+<tr><td><span class="chip ok">Sin precio en ningún sistema</span></td><td>Precio $0 en la tienda y sin precio en el ERP: probablemente discontinuado. Si no existe en Finnegans, ocultarlo o eliminarlo en Tiendanube.</td></tr></tbody>
+  </table></div>
+</section>
+
+<section id="duplicados">
+  <div class="sec-head"><h2>Duplicados</h2><p>Mismo producto publicado dos veces con el mismo SKU. Se dejó la publicación más antigua.</p></div>
+  <div class="tbl"><table>
+    <thead><tr><th>SKU</th><th>Se dejó</th><th>Se eliminó</th><th>Estado</th></tr></thead>
+    <tbody><tr><td><code>MUN_68.20080</code></td><td><code>MUN_68_20080</code></td><td><code>mun_68-20080</code></td><td><span class="chip ok">Eliminado</span></td></tr>
+<tr><td><code>MUN_00518771</code></td><td><code>MUN_00518771</code></td><td><code>mun_00518771</code></td><td><span class="chip ok">Eliminado</span></td></tr>
+<tr><td><code>ITU_0601081700</code></td><td><code>itu_0601081700</code></td><td><code>itu_06010817001</code></td><td><span class="chip ok">Eliminado</span></td></tr>
+<tr><td><code>ITU_2608640886</code></td><td><code>ITU_2608640886</code></td><td><code>itu_2608640886</code></td><td><span class="chip ok">Eliminado</span></td></tr>
+<tr><td><code>ITU_2608668145</code></td><td><code>ITU_2608668145</code></td><td><code>itu_2608668145</code></td><td><span class="chip ok">Eliminado</span></td></tr>
+<tr><td><code>ITU_2608690562</code></td><td><code>ITU_2608690562</code></td><td><code>itu_2608690562</code></td><td><span class="chip ok">Eliminado</span></td></tr>
+<tr><td><code>FGP_58361</code></td><td><code>FGP_58361</code></td><td><code>fgp_58361</code></td><td><span class="chip ok">Eliminado</span></td></tr>
+<tr><td><code>FAS_770</code></td><td><code>fas_770</code></td><td><code>fas_7701</code></td><td><span class="chip ok">Eliminado</span></td></tr>
+<tr><td><code>RUM_1025427</code></td><td><code>rum_1025427 (GNW-28)</code></td><td><code>rum_10254271 (GNW-28-E)</code></td><td><span class="chip warn">A confirmar</span></td></tr></tbody>
+  </table></div>
+</section>
+
+<footer>
+  <span>Datos: reportes de publicaciones de Finnegans del 26/11 y del 27/11 (el último, a las 17:38), y exports de productos de Tiendanube del 26/11 y del 27/11.</span>
+  <span>Los cambios hechos después de esos archivos se van a ver en el próximo reporte.</span>
+</footer>
+</div>
+
+<script>
+document.querySelectorAll('[data-list]').forEach(function(sec){
+  var q=sec.querySelector('input[type=search]'), rows=[].slice.call(sec.querySelectorAll('tbody tr')), shown=sec.querySelector('[data-shown]'), cat='';
+  var catBtns=[].slice.call(sec.querySelectorAll('button[data-cat]'));
+  function apply(){
+    var t=(q.value||'').trim().toLowerCase(), n=0;
+    rows.forEach(function(r){var ok=(!t||r.textContent.toLowerCase().indexOf(t)>-1)&&(!cat||r.dataset.cat===cat);r.hidden=!ok;if(ok)n++;});
+    shown.textContent=n+' de '+rows.length+' visibles';
+  }
+  q.addEventListener('input',apply);
+  catBtns.forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;catBtns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});apply();});});
+  var cp=sec.querySelector('[data-copy]');
+  cp.addEventListener('click',function(){
+    var txt=rows.filter(function(r){return !r.hidden&&r.dataset.sku}).map(function(r){return r.dataset.sku}).join('\n');
+    var done=function(){var o=cp.textContent;cp.textContent='Copiados';setTimeout(function(){cp.textContent=o},1600)};
+    var fallback=function(){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){cp.textContent='Seleccioná y copiá a mano'}ta.remove();};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,fallback)}else{fallback()}
+  });
+  apply();
+});
+</script>
