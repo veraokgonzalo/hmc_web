@@ -8,7 +8,10 @@
         {# Catalog Toolbar with results count, sort trigger, and grid/list view switcher #}
         <div class="catalog-toolbar mb-4">
             <div class="catalog-results-count">
-                {{ 'Mostrando' | translate }} <strong>{{ products_count }}</strong> {{ 'productos' | translate }}
+                <span class="js-catalog-count-default">{{ 'Mostrando' | translate }} <strong>{{ products_count }}</strong> {{ 'productos' | translate }}</span>
+                <span class="js-catalog-count-offers" style="display: none;">
+                    <i class="fa-solid fa-spinner fa-spin mr-2 text-primary"></i> {{ 'Buscando productos con descuento...' | translate }}
+                </span>
             </div>
             
             <div class="catalog-toolbar-actions">
@@ -31,15 +34,50 @@
             </div>
         {% endif %}
 
-        <div class="js-product-table row row-grid">
+        <div id="offersScanStatus" class="offers-scan-status mb-4" style="display: none;" role="status" aria-live="polite">
+            <div class="offers-scan-status-header">
+                <span class="offers-scan-status-text">
+                    <i class="fa-solid fa-spinner fa-spin mr-2 text-primary"></i>
+                    <span class="js-offers-scan-label">{{ 'Buscando productos con descuento en el catálogo...' | translate }}</span>
+                </span>
+                <span class="offers-scan-status-progress js-offers-scan-progress"></span>
+            </div>
+            <div class="offers-scan-bar">
+                <div class="offers-scan-bar-fill js-offers-scan-bar-fill" style="width: 10%;"></div>
+            </div>
+        </div>
+
+        <div class="js-product-table row row-grid" data-total-pages="{{ pages.amount | default(1) }}" data-current-page="{{ pages.current | default(1) }}" data-next-page-url="{{ pages.next | default('') }}" data-is-last-page="{% if pages.is_last %}true{% else %}false{% endif %}">
             {% include 'snipplets/product_grid.tpl' %}
         </div>
+
+        <div id="offersEmptyState" class="offers-empty-state my-4" style="display: none;">
+            <div class="offers-empty-icon">
+                <i class="fa-solid fa-tags"></i>
+            </div>
+            <h3 class="offers-empty-title">{{ 'No hay productos con descuento en este momento' | translate }}</h3>
+            <p class="offers-empty-desc">
+                {{ 'Actualmente no tenemos artículos con precio promocional activo. Explorá todo nuestro catálogo o consultá con nuestros asesores por cotizaciones especiales.' | translate }}
+            </p>
+            {% set whatsapp_offers_url = store.whatsapp ? store.whatsapp : 'https://wa.me/5492954696231' %}
+            <div class="offers-empty-actions">
+                <a href="{{ store.products_url | default('/productos') }}" class="btn btn-primary offers-empty-btn">
+                    <i class="fa-solid fa-boxes-stacked mr-2"></i> {{ 'Ver todo el catálogo' | translate }}
+                </a>
+                <a href="{{ whatsapp_offers_url }}" target="_blank" rel="noopener" class="btn btn-outline-secondary offers-empty-btn">
+                    <i class="fa-brands fa-whatsapp mr-2"></i> {{ 'Consultar por WhatsApp' | translate }}
+                </a>
+            </div>
+        </div>
+
         {% if settings.pagination == 'infinite' %}
             {% set pagination_type_val = true %}
         {% else %}
             {% set pagination_type_val = false %}
         {% endif %}
-        {% include "snipplets/grid/pagination.tpl" with {infinite_scroll: pagination_type_val} %}
+        <div class="js-catalog-pagination-wrapper">
+            {% include "snipplets/grid/pagination.tpl" with {infinite_scroll: pagination_type_val} %}
+        </div>
 
         {# Technical Advice Assistance Banner #}
         {% set whatsapp_url = store.whatsapp ? store.whatsapp : 'https://wa.me/5492954696231' %}

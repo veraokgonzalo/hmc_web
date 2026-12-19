@@ -72,10 +72,13 @@
     {% endif %}
 {% endif %}
 
+{# Discount detection for Ofertas (?offers=true) filtering #}
+{% set is_product_discounted = (product.display_price and product.compare_at_price and (product.compare_at_price > product.price)) or product.promotional_offer or product.hasVisiblePromotionLabel %}
+
 {% if slide_item %}
     <div class="swiper-slide">
 {% endif %}
-    <div class="js-item-product{% if slide_item %} js-item-slide item-slide p-0{% endif %}{% if not slide_item %} col-{% if columns_mobile == 1 or horizontal_item %}12{% else %}6{% endif %} col-md-{% if horizontal_item %}4{% elseif columns_desktop == 3 %}4{% elseif columns_desktop == 4 %}3{% elseif columns_desktop == 5 %}2-4{% else %}4{% endif %}{% endif %} item-product {% if reduced_item %}item-product-reduced{% endif %} col-grid" data-product-type="list" data-product-id="{{ product.id }}" data-store="product-item-{{ product.id }}" data-component="product-list-item" data-component-value="{{ product.id }}" {% if appear_transition %}data-transition="fade-in-up"{% endif %}{% if item_cat_names is not empty %} data-category-names="{{ item_cat_names | join('|') | lower | escape }}" data-category-ids="{{ item_cat_ids | join(',') }}"{% endif %}>
+    <div class="js-item-product{% if slide_item %} js-item-slide item-slide p-0{% endif %}{% if not slide_item %} col-{% if columns_mobile == 1 or horizontal_item %}12{% else %}6{% endif %} col-md-{% if horizontal_item %}4{% elseif columns_desktop == 3 %}4{% elseif columns_desktop == 4 %}3{% elseif columns_desktop == 5 %}2-4{% else %}4{% endif %}{% endif %} item-product {% if reduced_item %}item-product-reduced{% endif %} col-grid" data-product-type="list" data-product-id="{{ product.id }}" data-has-discount="{% if is_product_discounted %}true{% else %}false{% endif %}" data-store="product-item-{{ product.id }}" data-component="product-list-item" data-component-value="{{ product.id }}" {% if appear_transition %}data-transition="fade-in-up"{% endif %}{% if item_cat_names is not empty %} data-category-names="{{ item_cat_names | join('|') | lower | escape }}" data-category-ids="{{ item_cat_ids | join(',') }}"{% endif %}>
         <div class="js-item-container item{% if horizontal_item %} item-horizontal{% endif %}{% if slide_item %} mb-0{% endif %}">
 
             {% if horizontal_item and not (settings.quick_shop or settings.product_color_variants) %}

@@ -2066,21 +2066,28 @@ DOMContentLoaded.addEventOrExecute(() => {
                 {# /* // Infinite scroll */ #}
 
                 {% if pages.current == 1 and not pages.is_last %}
-                    LS.hybridScroll({
-                        productGridSelector: '.js-product-table',
-                        spinnerSelector: '#js-infinite-scroll-spinner',
-                        loadMoreButtonSelector: '.js-load-more',
-                        hideWhileScrollingSelector: ".js-hide-footer-while-scrolling",
-                        productsBeforeLoadMoreButton: 50,
-                        productsPerPage: 12,
-                        afterLoaded: function(){
-                            jQueryNuvem('.js-item-product').addClass('is-inViewport');
+                    var isOffersInfiniteGuard = false;
+                    try {
+                        isOffersInfiniteGuard = new URLSearchParams(window.location.search).get("offers") === "true";
+                    } catch (e) {}
 
-                            {% if has_item_slider %}
-                                LS.productItemSlider();
-                            {% endif %}
-                        },
-                    });
+                    if (!isOffersInfiniteGuard) {
+                        LS.hybridScroll({
+                            productGridSelector: '.js-product-table',
+                            spinnerSelector: '#js-infinite-scroll-spinner',
+                            loadMoreButtonSelector: '.js-load-more',
+                            hideWhileScrollingSelector: ".js-hide-footer-while-scrolling",
+                            productsBeforeLoadMoreButton: 50,
+                            productsPerPage: 12,
+                            afterLoaded: function(){
+                                jQueryNuvem('.js-item-product').addClass('is-inViewport');
+
+                                {% if has_item_slider %}
+                                    LS.productItemSlider();
+                                {% endif %}
+                            },
+                        });
+                    }
                 {% endif %}
             }();
 
@@ -4054,6 +4061,17 @@ stream_videos.forEach(function(player){
             }
         });
 
+        // Mobile drawer nav links
+        jQueryNuvem(".mobile-nav-link-item").each(function() {
+            var $drawerLink = jQueryNuvem(this);
+            var drawerHref = ($drawerLink.attr("href") || "").toLowerCase().trim();
+            if (isOffers && drawerHref.indexOf("offers=true") !== -1) {
+                $drawerLink.addClass("active");
+            } else if (isOffers && drawerHref === "/") {
+                $drawerLink.removeClass("active");
+            }
+        });
+
         // Bottom nav buttons
         jQueryNuvem(".mobile-nav-btn").each(function() {
             var $btn = jQueryNuvem(this);
@@ -4121,13 +4139,420 @@ stream_videos.forEach(function(player){
         });
     } catch(e) {}
 
-    // 2. Promotional Offers Banner Visibility
-    try {
-        var catalogUrlParams = new URLSearchParams(window.location.search);
-        if (catalogUrlParams.get("offers") === "true") {
-            jQueryNuvem("#catalogOffersPromoBanner").show();
+    // 2. Promotional Offers Mode (?offers=true): Show ONLY Discounted Products across Catalog
+    (function initOffersDiscountFilter() {
+        var urlParams;
+        try {
+            urlParams = new URLSearchParams(window.location.search);
+        } catch (e) {
+            return;
         }
-    } catch(e) {}
+        if (urlParams.get("offers") !== "true") {
+            return;
+        }
+
+        document.documentElement.classList.add("hmc-offers-mode");
+
+        var promoBanner = document.getElementById("catalogOffersPromoBanner");
+        if (promoBanner) {
+            promoBanner.style.display = "block";
+        }
+
+        // Update breadcrumb active text from "Productos" to "Ofertas"
+        var activeCrumb = document.querySelector(".breadcrumb-item.active");
+        if (activeCrumb) {
+            var crumbText = (activeCrumb.textContent || "").trim().toLowerCase();
+            if (crumbText === "productos" || crumbText === "todos los productos") {
+                activeCrumb.textContent = "Ofertas";
+            }
+        }
+
+        var productTable = document.querySelector(".js-product-table");
+        if (!productTable) {
+            return;
+        }
+
+        var paginationWrapper = document.querySelector(".js-catalog-pagination-wrapper");
+        if (paginationWrapper) {
+            paginationWrapper.style.display = "none";
+        }
+
+        var countOffersEl = document.querySelector(".js-catalog-count-offers");
+        var scanStatusEl = document.getElementById("offersScanStatus");
+        var scanLabelEl = scanStatusEl ? scanStatusEl.querySelector(".js-offers-scan-label") : null;
+        var scanProgressEl = scanStatusEl ? scanStatusEl.querySelector(".js-offers-scan-progress") : null;
+        var scanBarFillEl = scanStatusEl ? scanStatusEl.querySelector(".js-offers-scan-bar-fill") : null;
+        var emptyStateEl = document.getElementById("offersEmptyState");
+        var toolbarActionsEl = document.querySelector(".catalog-toolbar-actions");
+
+        function isProductCardDiscounted(cardEl) {
+            if (!cardEl) return false;
+            var attr = cardEl.getAttribute("data-has-discount");
+            if (attr === "true") return true;
+
+            // Secondary check: inspect variant prices in data-variants JSON
+            var quickshopEl = cardEl.querySelector("[data-variants]");
+            if (quickshopEl) {
+                try {
+                    var variants = JSON.parse(quickshopEl.getAttribute("data-variants") || "[]");
+                    for (var i = 0; i < variants.length; i++) {
+                        var v = variants[i];
+                        var priceNum = parseFloat(v.price_number);
+                        var compareNum = parseFloat(v.compare_at_price_number);
+                        if (!v.contact && priceNum > 0 && (compareNum > priceNum || (v.compare_at_price_short && isNaN(compareNum)))) {
+                            return true;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            if (attr === "false") return false;
+
+            // Fallback DOM inspection if data-has-discount is absent
+            var compareEl = cardEl.querySelector(".js-compare-price-display");
+            if (compareEl && compareEl.style.display !== "none" && (compareEl.textContent || "").trim().length > 0) {
+                return true;
+            }
+            if (cardEl.querySelector(".js-offer-label")) {
+                return true;
+            }
+            return false;
+        }
+
+        function activateCard(cardEl) {
+            cardEl.setAttribute("data-has-discount", "true");
+            cardEl.style.display = "";
+            cardEl.classList.add("is-inViewport");
+            if (window.lazySizes && window.lazySizes.loader && typeof window.lazySizes.loader.checkElems === "function") {
+                window.lazySizes.loader.checkElems();
+            }
+        }
+
+        function updateCountUI(count, isScanning) {
+            if (!countOffersEl) return;
+            if (isScanning) {
+                if (count > 0) {
+                    countOffersEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2 text-primary"></i> Buscando ofertas... (<strong>' + count + '</strong> ' + (count === 1 ? 'encontrada' : 'encontradas') + ')';
+                } else {
+                    countOffersEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2 text-primary"></i> Buscando productos con descuento...';
+                }
+            } else {
+                if (count === 0) {
+                    countOffersEl.innerHTML = '<strong>0</strong> productos con descuento';
+                } else if (count === 1) {
+                    countOffersEl.innerHTML = 'Mostrando <strong>1</strong> producto con descuento';
+                } else {
+                    countOffersEl.innerHTML = 'Mostrando <strong>' + count + '</strong> productos con descuento';
+                }
+            }
+        }
+
+        function hasOtherFiltersApplied() {
+            var ignored = { offers: true, page: true, sort_by: true, mpage: true, results_only: true };
+            var hasOther = false;
+            urlParams.forEach(function(val, key) {
+                if (!ignored[key] && val) {
+                    hasOther = true;
+                }
+            });
+            return hasOther;
+        }
+
+        function finalizeOffersUI(count) {
+            if (scanStatusEl) {
+                scanStatusEl.style.display = "none";
+            }
+            updateCountUI(count, false);
+
+            if (count === 0) {
+                productTable.style.display = "none";
+                if (emptyStateEl) {
+                    emptyStateEl.style.display = "block";
+                }
+                if (toolbarActionsEl) {
+                    toolbarActionsEl.style.display = "none";
+                }
+                if (!hasOtherFiltersApplied()) {
+                    var sidebar = document.querySelector(".filters-sidebar");
+                    if (sidebar) sidebar.style.display = "none";
+                    var mobileControls = document.querySelector(".js-category-controls");
+                    if (mobileControls) mobileControls.style.display = "none";
+                }
+            } else {
+                productTable.style.display = "";
+                if (emptyStateEl) {
+                    emptyStateEl.style.display = "none";
+                }
+                if (toolbarActionsEl) {
+                    toolbarActionsEl.style.display = "";
+                }
+                if (typeof LS !== "undefined" && typeof LS.productItemSlider === "function") {
+                    try {
+                        LS.productItemSlider();
+                    } catch (e) {}
+                }
+                if (window.lazySizes && window.lazySizes.loader && typeof window.lazySizes.loader.checkElems === "function") {
+                    window.lazySizes.loader.checkElems();
+                }
+            }
+        }
+
+        var seenIds = {};
+        var foundCount = 0;
+
+        // 1. Filter products already rendered on current page
+        var initialCards = Array.prototype.slice.call(productTable.querySelectorAll(".js-item-product"));
+        initialCards.forEach(function(card) {
+            var prodId = card.getAttribute("data-product-id") || "";
+            if (isProductCardDiscounted(card)) {
+                if (prodId && seenIds[prodId]) {
+                    card.parentNode && card.parentNode.removeChild(card);
+                    return;
+                }
+                if (prodId) seenIds[prodId] = true;
+                activateCard(card);
+                foundCount++;
+            } else {
+                card.parentNode && card.parentNode.removeChild(card);
+            }
+        });
+
+        var totalPages = parseInt(productTable.getAttribute("data-total-pages"), 10) || 1;
+        var currentPage = parseInt(productTable.getAttribute("data-current-page"), 10) || 1;
+        var nextPageUrl = (productTable.getAttribute("data-next-page-url") || "").trim();
+        var isLastPage = productTable.getAttribute("data-is-last-page") === "true";
+
+        if ((totalPages <= 1 && isLastPage) || (!nextPageUrl && totalPages <= 1)) {
+            finalizeOffersUI(foundCount);
+            return;
+        }
+
+        // Check sessionStorage cache ONLY for browser Back/Forward navigation to avoid stale results after reload
+        var cacheKey = "hmc_offers_cache_v1:" + window.location.pathname + window.location.search;
+        var isBackForward = false;
+        try {
+            var navEntries = window.performance && window.performance.getEntriesByType ? window.performance.getEntriesByType("navigation") : [];
+            if (navEntries && navEntries.length > 0 && navEntries[0].type === "back_forward") {
+                isBackForward = true;
+            }
+        } catch (e) {}
+
+        if (isBackForward) {
+            try {
+                var cachedRaw = sessionStorage.getItem(cacheKey);
+                if (cachedRaw) {
+                    var cachedObj = JSON.parse(cachedRaw);
+                    if (cachedObj && cachedObj.ts && (Date.now() - cachedObj.ts) < 300000 && Array.isArray(cachedObj.cards) && cachedObj.cards.length > 0) {
+                        var parser = new DOMParser();
+                        cachedObj.cards.forEach(function(cardHtml) {
+                            var parsedDoc = parser.parseFromString(cardHtml, "text/html");
+                            var cardEl = parsedDoc.querySelector(".js-item-product");
+                            if (!cardEl) return;
+                            var pid = cardEl.getAttribute("data-product-id") || "";
+                            if (pid && seenIds[pid]) return;
+                            if (pid) seenIds[pid] = true;
+                            var imported = document.importNode(cardEl, true);
+                            productTable.appendChild(imported);
+                            activateCard(imported);
+                            foundCount++;
+                        });
+                        finalizeOffersUI(foundCount);
+                        return;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // 2. Build list of remaining pages to scan across the catalog
+        var maxPages = totalPages > 1 ? Math.min(totalPages, 350) : 100;
+        var pagesToScan = [];
+        for (var p = 1; p <= maxPages; p++) {
+            if (p !== currentPage) {
+                pagesToScan.push(p);
+            }
+        }
+
+        if (pagesToScan.length === 0) {
+            finalizeOffersUI(foundCount);
+            return;
+        }
+
+        updateCountUI(foundCount, true);
+        if (scanStatusEl) {
+            scanStatusEl.style.display = "block";
+        }
+
+        function buildPageUrl(pageNum, useResultsOnly) {
+            var rawUrl = "";
+            if (nextPageUrl) {
+                if (/\/page\/\d+/.test(nextPageUrl)) {
+                    rawUrl = nextPageUrl.replace(/\/page\/\d+/, "/page/" + pageNum);
+                } else if (/([?&])(page|mpage|pagina)=\d+/.test(nextPageUrl)) {
+                    rawUrl = nextPageUrl.replace(/([?&])(page|mpage|pagina)=\d+/, "$1$2=" + pageNum);
+                } else {
+                    rawUrl = window.location.pathname + window.location.search;
+                }
+            } else {
+                rawUrl = window.location.pathname + window.location.search;
+            }
+
+            var urlObj = new URL(rawUrl, window.location.origin);
+            urlObj.searchParams.delete("offers");
+            if (
+                !/\/page\/\d+/.test(urlObj.pathname) &&
+                !urlObj.searchParams.has("page") &&
+                !urlObj.searchParams.has("mpage") &&
+                !urlObj.searchParams.has("pagina")
+            ) {
+                urlObj.searchParams.set("page", String(pageNum));
+            }
+            if (useResultsOnly) {
+                urlObj.searchParams.set("results_only", "true");
+            } else {
+                urlObj.searchParams.delete("results_only");
+            }
+            return urlObj.pathname + urlObj.search;
+        }
+
+        function extractHtmlFromResponse(text) {
+            var trimmed = (text || "").trim();
+            if (trimmed.charAt(0) === "{") {
+                try {
+                    var parsed = JSON.parse(trimmed);
+                    if (typeof parsed.html === "string") return parsed.html;
+                    if (typeof parsed.results === "string") return parsed.results;
+                    if (typeof parsed.products === "string") return parsed.products;
+                } catch (e) {}
+            }
+            return trimmed;
+        }
+
+        var domParser = new DOMParser();
+
+        function fetchCatalogPage(pageNum, useResultsOnly) {
+            var targetUrl = buildPageUrl(pageNum, useResultsOnly);
+            return fetch(targetUrl, {
+                method: "GET",
+                credentials: "same-origin",
+                headers: useResultsOnly ? { "X-Requested-With": "XMLHttpRequest" } : {}
+            })
+            .then(function(res) {
+                if (!res.ok) {
+                    return { pageNum: pageNum, cards: [], hasLastPage: res.status === 404, failed: true };
+                }
+                return res.text().then(function(bodyText) {
+                    var html = extractHtmlFromResponse(bodyText);
+                    var doc = domParser.parseFromString(html, "text/html");
+                    var cards = Array.prototype.slice.call(doc.querySelectorAll(".js-item-product"));
+                    var hasLast = Boolean(doc.querySelector(".last-page"));
+                    return { pageNum: pageNum, cards: cards, hasLastPage: hasLast, failed: false };
+                });
+            })
+            .catch(function() {
+                return { pageNum: pageNum, cards: [], hasLastPage: false, failed: true };
+            });
+        }
+
+        function appendDiscountedFromResult(result) {
+            if (!result || !result.cards || result.cards.length === 0) return;
+            result.cards.forEach(function(card) {
+                if (!isProductCardDiscounted(card)) return;
+                var prodId = card.getAttribute("data-product-id") || "";
+                if (prodId && seenIds[prodId]) return;
+                if (prodId) seenIds[prodId] = true;
+
+                var imported = document.importNode(card, true);
+                productTable.appendChild(imported);
+                activateCard(imported);
+                foundCount++;
+            });
+        }
+
+        var totalToScan = pagesToScan.length;
+        var scannedCount = 0;
+
+        function updateScanProgress() {
+            var pct = Math.min(100, Math.max(8, Math.round((scannedCount / totalToScan) * 100)));
+            if (scanBarFillEl) {
+                scanBarFillEl.style.width = pct + "%";
+            }
+            if (scanProgressEl) {
+                scanProgressEl.textContent = pct + "%";
+            }
+            if (scanLabelEl && foundCount > 0) {
+                scanLabelEl.textContent = "Buscando más ofertas en el catálogo (" + foundCount + " " + (foundCount === 1 ? "encontrada" : "encontradas") + ")...";
+            }
+            updateCountUI(foundCount, true);
+        }
+
+        var useResultsOnly = true;
+        var firstPageToProbe = pagesToScan.shift();
+
+        function finishScan() {
+            if (foundCount > 0) {
+                try {
+                    var allDiscountCards = Array.prototype.slice.call(productTable.querySelectorAll(".js-item-product"));
+                    var serialized = allDiscountCards.map(function(el) { return el.outerHTML; });
+                    sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), cards: serialized }));
+                } catch (e) {}
+            }
+            finalizeOffersUI(foundCount);
+        }
+
+        function scanRemainingBatches(startIndex) {
+            if (startIndex >= pagesToScan.length) {
+                finishScan();
+                return;
+            }
+
+            var BATCH_SIZE = 6;
+            var batch = pagesToScan.slice(startIndex, startIndex + BATCH_SIZE);
+
+            Promise.all(batch.map(function(pg) {
+                return fetchCatalogPage(pg, useResultsOnly);
+            })).then(function(results) {
+                var reachedEnd = false;
+                for (var i = 0; i < results.length; i++) {
+                    var res = results[i];
+                    scannedCount++;
+                    appendDiscountedFromResult(res);
+                    if (res.hasLastPage || (!res.failed && res.cards.length === 0)) {
+                        reachedEnd = true;
+                    }
+                }
+                updateScanProgress();
+
+                if (reachedEnd) {
+                    finishScan();
+                } else {
+                    scanRemainingBatches(startIndex + BATCH_SIZE);
+                }
+            }).catch(function() {
+                finishScan();
+            });
+        }
+
+        // Probe first page with results_only=true; fallback automatically to full HTML if needed
+        fetchCatalogPage(firstPageToProbe, true).then(function(probeRes) {
+            if (probeRes.cards.length === 0 && !probeRes.hasLastPage) {
+                useResultsOnly = false;
+                return fetchCatalogPage(firstPageToProbe, false);
+            }
+            return probeRes;
+        }).then(function(firstRes) {
+            scannedCount++;
+            appendDiscountedFromResult(firstRes);
+            updateScanProgress();
+
+            if (firstRes.hasLastPage || (!firstRes.failed && firstRes.cards.length === 0)) {
+                finishScan();
+            } else {
+                scanRemainingBatches(0);
+            }
+        }).catch(function() {
+            finishScan();
+        });
+    })();
 
     /* ==========================================================================
        HMC HUB Phase 4: Product Detail Tabs & Mobile Sticky Buy Bar
