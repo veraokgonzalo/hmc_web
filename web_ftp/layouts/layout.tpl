@@ -1,7 +1,14 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:fb="http://www.facebook.com/2008/fbml" xmlns:og="http://opengraphprotocol.org/schema/" lang="{% for language in languages %}{% if language.active %}{{ language.lang }}{% endif %}{% endfor %}">
     <head>
-        <!-- build: fix-qty-and-marquee-20261029-v1 -->
+        <!-- build: fix-offers-discount-filter-20261218-v1 -->
+        <script>
+            try {
+                if (new URLSearchParams(window.location.search).get('offers') === 'true') {
+                    document.documentElement.classList.add('hmc-offers-mode');
+                }
+            } catch (e) {}
+        </script>
         <link rel="preconnect" href="{{ store_resource_hints }}" />
         <link rel="dns-prefetch" href="{{ store_resource_hints }}" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -235,6 +242,24 @@
                 .mobile-search-bar.active {
                     display: block !important;
                 }
+            }
+
+            {# Offers Mode (?offers=true) Anti-FOUC: hide non-discounted items & catalog pagination before first paint #}
+            html.hmc-offers-mode .js-product-table .js-item-product[data-has-discount="false"] {
+                display: none !important;
+            }
+            html.hmc-offers-mode #catalogOffersPromoBanner {
+                display: block !important;
+            }
+            html.hmc-offers-mode .js-catalog-pagination-wrapper {
+                display: none !important;
+            }
+            html.hmc-offers-mode .js-catalog-count-default {
+                display: none !important;
+            }
+            html.hmc-offers-mode .js-catalog-count-offers {
+                display: inline-flex !important;
+                align-items: center;
             }
         </style>
 
